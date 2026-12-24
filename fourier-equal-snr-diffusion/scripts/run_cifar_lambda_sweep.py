@@ -3,6 +3,9 @@ import argparse
 import os
 import subprocess
 import sys
+from pathlib import Path
+
+TRAIN_SCRIPT = Path(__file__).with_name("train.py")
 
 
 def main():
@@ -27,7 +30,7 @@ def main():
         logfile = os.path.join(args.outroot, "logs", f"cifar_lambda_{lam}.log")
 
         cmd = [
-            sys.executable, "-u", "scripts/train.py",
+            sys.executable, "-u", str(TRAIN_SCRIPT),
             "--dataset", "cifar10",
             "--schedule", "power_law",
             "--lam", lam,

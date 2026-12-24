@@ -34,10 +34,13 @@ def rfft2_onesided_weights(
     return w
 
 
-def complex_var(y: torch.Tensor, dim: int = 0, eps: float = 1e-12) -> torch.Tensor:
-    re = y.real
-    im = y.imag
-    return re.var(dim=dim, unbiased=False) + im.var(dim=dim, unbiased=False) + eps
+def squared_radius_grid(H: int, Wf: int, device=None) -> torch.Tensor:
+    """Squared distance of every rFFT2 bin from DC, in frequency-index units, shape (H, Wf)."""
+    yy = torch.arange(H, device=device)
+    xx = torch.arange(Wf, device=device)
+    u = torch.minimum(yy, H - yy).float().view(H, 1)
+    v = xx.float().view(1, Wf)
+    return u ** 2 + v ** 2
 
 
 def radial_power_spectrum(x: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
@@ -55,11 +58,7 @@ def radial_power_spectrum(x: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
 
     mult = rfft2_onesided_weights(H, W, device=device, dtype=power.dtype)
 
-    yy = torch.arange(H, device=device)
-    xx = torch.arange(Wf, device=device)
-    u = torch.minimum(yy, H - yy).float().view(H, 1)
-    v = xx.float().view(1, Wf)
-    r = torch.sqrt(u ** 2 + v ** 2)
+    r = torch.sqrt(squared_radius_grid(H, Wf, device=device))
     r_max = r.max()
 
     nbins = int(max(H, Wf))

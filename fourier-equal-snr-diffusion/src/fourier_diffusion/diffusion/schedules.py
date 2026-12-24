@@ -3,8 +3,8 @@ from typing import Optional, Tuple
 
 import torch
 
-from fourier_diffusion.utils.seed import get_device
-from fourier_diffusion.utils.fft import rfft2_onesided_weights
+from ..utils.fft import rfft2_onesided_weights
+from ..utils.seed import get_device
 
 
 def make_beta_schedule(
