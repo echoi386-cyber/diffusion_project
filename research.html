@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research | Edward Choi</title>
+<meta name="description" content="Denoising Is Relational, an interactive explanation, and other research by Edward Choi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div><a class="name" href="index.html">Edward Choi</a><small>Electrical and Electronic Engineering, Yonsei University</small></div>
+<nav aria-label="Main"><a href="index.html">About</a><a href="research.html" aria-current="page">Research</a><a href="Edward_Choi_CV.pdf">CV</a></nav>
+</header>
+<main>
+<h1>Denoising Is Relational: Forward Noise Controls Access to Predictive Context</h1>
+<p class="soft" style="margin-top:8px">Edward Choi. Unpublished manuscript, 2026. <a href="https://github.com/echoi386-cyber/diffusion_project">Code</a></p>
+<p class="intro">Part of a signal can become harder to recover without getting any noisier itself. What changes is how much the rest of the signal can say about it.</p>
+
+<section class="demo" aria-label="Interactive figure">
+<div class="pair">
+<figure style="margin:0"><div class="cap"><strong>Cleaner context</strong><span>error <strong id="e0"></strong></span></div><canvas id="c0" role="img" aria-label="Hidden target plotted against context seen through less noise, with the best guess curve"></canvas></figure>
+<figure style="margin:0"><div class="cap"><strong>Noisier context</strong><span>error <strong id="e1"></strong></span></div><canvas id="c1" role="img" aria-label="Hidden target plotted against context seen through more noise, with the best guess curve"></canvas></figure>
+</div>
+<div class="ctl"><label for="t">Diffusion time <input id="t" type="range" min="0.02" max="0.98" step="0.01" value="0.5"><output id="to" for="t"></output></label>
+<div class="seg" role="group" aria-label="Data pairing"><button id="real" aria-pressed="true">Real pairs</button><button id="scr" aria-pressed="false">Scrambled pairs</button></div></div>
+<p id="say" aria-live="polite"></p>
+</section>
+<p class="note">Each dot is one signal. The hidden target is a quadratic function of the context, so their covariance is exactly zero, yet the context still predicts it. This is a one-dimensional version of the paper's synthetic data, using its noise schedule and scored on context alone.</p>
+
+<h2>The question</h2>
+<p>Diffusion models learn to remove noise. Their noise schedules are usually judged one frequency at a time, by how visible each band is. But a denoiser sees the whole signal, so one band can help to recover another.</p>
+<p>To isolate this, I compare two schedules, Preserve and Destroy. Both give the <strong>target</strong> band exactly the same noise and inject the same total noise. They differ only in whether extra noise lands on a <strong>context</strong> band that may predict the target, or on a <strong>reservoir</strong> band that balances the total.</p>
+<div class="pair budget" id="budget" style="margin-top:24px"></div>
+<p class="note">Noise variance per band halfway through diffusion, in the synthetic experiment.</p>
+
+<h2>What I found</h2>
+<p><strong>In synthetic signals, the effect depends on the relationship.</strong> Pairing each target with an unrelated context removes about 98% of the effect, although every band keeps its own distribution.</p>
+<div id="syn" style="margin-top:14px"></div>
+<p class="note">Extra target error from the noisier context. Mean of three training seeds.</p>
+<p style="margin-top:28px"><strong>In CIFAR-10 images, neural networks show it too.</strong> The effect is about four times that of a linear estimator with the full covariance, which suggests that covariance alone doesn't explain it.</p>
+<svg class="dots" id="dots" role="img" aria-label="Effect per training seed. CNN mean 0.037, U-Net mean 0.039, linear estimator 0.009"></svg>
+<p class="note">Effect on real images minus effect on scrambled ones, at diffusion time 0.65. Dots are training seeds, and horizontal lines are 95% t-intervals.</p>
+<figure><img src="reconstructions.png" alt="Three CIFAR-10 images: clean, reconstructed under Preserve, reconstructed under Destroy, and the difference in error" loading="lazy">
+<figcaption class="note">Figure 4 of the manuscript. Only the target band is predicted; everything else is kept clean. Red marks where Destroy has the larger error. The visual differences are subtle, and these are not generated samples.</figcaption></figure>
+
+<h2>Why it matters</h2>
+<p>A frequency band has two jobs: it must be reconstructed, and it helps to reconstruct others. A noise schedule designed only around the first can hide useful information. In theory, the benefit of a cleaner context is set by its conditional cross-covariance with the target, given everything else the denoiser sees.</p>
+
+<h2>Limits</h2>
+<ul>
+<li>The effect is on denoising error. Early sampling experiments did not establish better generated images.</li>
+<li>Seven of eight band pairs showed a positive effect, but predictability from clean data did not forecast its size well enough to meet the criterion I had set.</li>
+<li>The image experiments use only CIFAR-10 luminance, and the main band pair was chosen in preliminary experiments.</li>
+</ul>
+
+<h2 id="other">Other projects</h2>
+<div class="item"><h3>Guidance and the continuity equation</h3><p class="soft">Yonsei University, with Prof. Jongyoo Kim</p><p>Classifier-free guidance makes images follow a prompt, but strong guidance violates the continuity equation the model is meant to obey. We study that mismatch and use it to correct oversaturated images.</p></div>
+<div class="item"><h3>Frequency-dependent noise schedules</h3><p class="soft">Georgia Institute of Technology, with Prof. Amirali Aghazadeh</p><p>I examined why reversing the coarse-to-fine order of generation degrades images. Reversing it can also raise the total noise, which confounds the comparison. That observation led to the paper above.</p></div>
+<div class="item"><h3>Learning from incomplete measurements</h3><p class="soft">Independent research</p><p>Different kinds of objects can produce identical measurements through the same optics. I study when their hidden structure can be learned, using a model of a diffraction-limited imaging system.</p></div>
+<script src="research.js"></script>
+</main>
+<footer><a href="mailto:echoi386@yonsei.ac.kr">echoi386@yonsei.ac.kr</a><span>Seoul, South Korea</span></footer>
+</body>
+</html>
