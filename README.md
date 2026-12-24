@@ -101,3 +101,8 @@ python -m pytest
 - `test_matched_target.py`: the synthetic construction has the properties claimed in the manuscript
 - `test_scripts.py`: train, resume and export run end to end on synthetic images
 - `test_fid.py`: the Fréchet distance matches its closed form
+
+## Acknowledgements
+
+The code cleanup, tests, matched-target reimplementation and project website were
+developed with assistance from a generative model.
