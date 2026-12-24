@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edward Choi</title>
+<meta name="description" content="Edward Choi studies the mathematics of generative models, including diffusion, noise schedules and statistical dependence.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1030);--ink:light-dark(#11142b,#eef0ff);--soft:light-dark(#4b5070,#b4badb);--line:light-dark(#cfd4ea,#343b6b);--pale:light-dark(#e9edff,#161c4a);--blue:light-dark(#1c33d6,#93a4ff);--red:light-dark(#d9381e,#ff7a61);--hero:light-dark(#1c33d6,#1526a3);--sun:#ffe14a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,84px) max(5vw,18px)}
+.in{max-width:1180px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(40px,6vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.025em}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1;letter-spacing:-.02em;max-width:22ch;text-wrap:balance}
+h3{font-size:20px;font-weight:700;line-height:1.25}
+p{max-width:66ch}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.hero{background:var(--hero);color:#fff;padding-top:0}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding:10px 0 clamp(20px,3vw,40px)}
+nav a{padding:10px 0;font-weight:500;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px 40px;align-items:end;margin-bottom:26px}
+.top p{font-size:19px;line-height:1.45}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;align-items:baseline;margin-bottom:6px}
+.cap b{font-size:20px}
+canvas{display:block;width:100%;height:clamp(200px,28vw,310px);border-top:2px solid #fff;border-bottom:1px solid #ffffff66}
+.err{font-size:15px}.err strong{font-size:24px;font-variant-numeric:tabular-nums;margin-left:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 34px;align-items:center;margin:18px 0}
+.ctl label{display:flex;align-items:center;gap:12px;flex:1 1 300px;font-weight:500}
+input[type=range]{flex:1;height:44px;accent-color:var(--sun);cursor:pointer}
+output{font-variant-numeric:tabular-nums;width:2.6em}
+.seg{display:flex;border:2px solid #fff;border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:0 16px;border:0;background:none;color:#fff;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#1c33d6}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px;margin-top:34px}
+.lead{font-size:19px;margin-top:16px}
+.bars{display:grid;gap:9px;margin-top:14px}
+.bar{display:grid;grid-template-columns:86px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:24px;background:var(--c)}
+.bar span:last-child{font-variant-numeric:tabular-nums}
+.pale{background:var(--pale)}
+.big{font-size:clamp(46px,7vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--red)}
+.note{font-size:15px;color:var(--soft);margin-top:12px}
+svg{display:block;width:100%;height:230px;margin-top:10px;overflow:visible}
+svg text{fill:var(--ink);font:500 14px "Schibsted Grotesk",system-ui,sans-serif}
+ul{margin:16px 0 0;padding-left:1.1em}li{margin-bottom:9px;max-width:62ch}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:30px}
+.three>div{border-top:3px solid var(--blue);padding-top:14px}
+.three p{margin-top:8px}
+.rows{margin-top:16px}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.row span{color:var(--soft);font-size:15px;padding-top:2px}
+footer{background:var(--hero);color:#fff}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 60px;align-items:end}
+footer a{display:inline-block;padding:9px 0;font-size:19px;font-weight:500}
+@media(max-width:760px){.top,.two,.three{grid-template-columns:minmax(0,1fr)}.plots{gap:12px}.cap b{font-size:17px}.err{font-size:14px}.row{grid-template-columns:104px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+<nav aria-label="Sections"><a href="#paper">Paper</a><a href="#research">Research</a><a href="#background">Background</a><a href="#contact">Contact</a></nav>
+<div class="top">
+<h1>Edward Choi</h1>
+<p>I study the mathematics of generative models: what noise hides, and what the rest of a signal can still tell you about the part that was hidden.</p>
+</div>
+<div class="plots">
+<figure><div class="cap"><b>Cleaner context</b><span class="err">error <strong id="e0"></strong></span></div><canvas id="c0" role="img" aria-label="Hidden target plotted against context seen through less noise, with the best guess curve"></canvas></figure>
+<figure><div class="cap"><b>Noisier context</b><span class="err">error <strong id="e1"></strong></span></div><canvas id="c1" role="img" aria-label="Hidden target plotted against context seen through more noise, with the best guess curve"></canvas></figure>
+</div>
+<div class="ctl">
+<label for="t">Diffusion time <input id="t" type="range" min="0.02" max="0.98" step="0.01" value="0.5"><output id="to" for="t"></output></label>
+<div class="seg" role="group" aria-label="Data pairing"><button id="real" aria-pressed="true">Real pairs</button><button id="scr" aria-pressed="false">Scrambled pairs</button></div>
+</div>
+<p id="say" aria-live="polite"></p>
+</div></header>
+
+<section class="band" id="paper"><div class="in">
+<h2>Part of a signal can get harder to recover without getting any noisier</h2>
+<p class="lead"><em>Denoising Is Relational: Forward Noise Controls Access to Predictive Context.</em> Unpublished manuscript, 2026.</p>
+<div class="two">
+<div>
+<p>Diffusion models learn to remove noise, and noise schedules are usually judged one frequency at a time: how visible is this band? But a denoiser sees the whole signal, so one band can help to recover another.</p>
+<p style="margin-top:14px">To test this, I compare two noise schedules. Both give the target band exactly the same noise, and both inject the same total noise. The only change is whether the extra noise lands on a <strong>context</strong> band, which may predict the target, or on a <strong>reservoir</strong> band that balances the budget.</p>
+<p class="note">In the figure above, the target is a quadratic function of the context. Their covariance is exactly zero, so a linear method finds nothing, yet the context still predicts the target. It is a one-dimensional version of the paper's synthetic data, using its noise schedule and scored on context alone.</p>
+</div>
+<div class="two" style="margin:0;gap:26px;align-content:start" id="budget"></div>
+</div></div></section>
+
+<section class="band pale"><div class="in">
+<h2>Break the relationship and the effect disappears</h2>
+<div class="two">
+<div>
+<h3>Synthetic signals</h3>
+<p class="big" style="margin-top:12px">98%</p>
+<p>of the effect vanishes when each target is paired with an unrelated context, although every band keeps its own distribution.</p>
+<div class="bars" id="syn"></div>
+<p class="note">Extra target error from the noisier context. Mean of three training seeds.</p>
+</div>
+<div>
+<h3>CIFAR-10 images</h3>
+<p class="big" style="margin-top:12px">About 4×</p>
+<p>the effect of the best linear estimator, in two different neural networks. Real structure in images goes beyond covariance.</p>
+<svg id="dots" role="img" aria-label="Effect per training seed. CNN mean 0.037, U-Net mean 0.039, linear estimator 0.009"></svg>
+<p class="note">Effect on real images minus effect on scrambled ones, at diffusion time 0.65. Dots are training seeds; lines are 95% t-intervals.</p>
+</div>
+</div></div></section>
+
+<section class="band"><div class="in"><div class="two" style="margin:0">
+<div><h2>What it means</h2>
+<p class="lead">A frequency band has two jobs: it must be reconstructed, and it helps to reconstruct others. A noise schedule designed only around the first job can throw away useful information.</p>
+<p style="margin-top:14px">In theory, how much the target benefits from cleaner context is set by their conditional cross-covariance, given everything else the denoiser sees. Ordinary covariance can be zero while this is not.</p></div>
+<div><h2>What it doesn't show</h2>
+<ul>
+<li>Better generated images. The effect is on denoising error, and early sampling experiments found no reliable gain.</li>
+<li>A rule for choosing bands. Seven of eight band pairs showed a positive effect, but predictability from clean data did not forecast its size well enough to meet the criterion I had set.</li>
+<li>Results beyond small images. The natural-image tests use CIFAR-10 luminance, and the main band pair was chosen in preliminary experiments.</li>
+</ul></div>
+</div></div></section>
+
+<section class="band pale" id="research"><div class="in">
+<h2>Other questions I work on</h2>
+<div class="three">
+<div><h3>Why does reversing the order of frequencies break diffusion?</h3><p>At Georgia Tech, with Prof. Amirali Aghazadeh, I built frequency-dependent noise schedules. Reversing the usual order also raised the total noise, which confounds the comparison. That problem led to the paper above.</p></div>
+<div><h3>What does guidance do to the distribution?</h3><p>At Yonsei, with Prof. Jongyoo Kim, I study classifier-free guidance. Strong guidance violates the continuity equation that the model is meant to follow, and we use that mismatch to correct oversaturated images.</p></div>
+<div><h3>Can you learn what a camera never measured?</h3><p>Different kinds of objects can produce identical measurements through the same optics. I study when hidden structure can be learned from incomplete data, and what a wrong assumption costs.</p></div>
+</div></div></section>
+
+<section class="band" id="background"><div class="in"><div class="two" style="margin:0">
+<div><h2>Education</h2><div class="rows">
+<div class="row"><span>2021 – 2027</span><div><strong>Yonsei University</strong><br>B.S. in Electrical and Electronic Engineering, expected February 2027</div></div>
+<div class="row"><span>Spring 2026</span><div><strong>Georgia Institute of Technology</strong><br>Exchange student, Electrical and Computer Engineering</div></div>
+</div></div>
+<div><h2>Awards</h2><div class="rows">
+<div class="row"><span>2026</span><div><strong>President's Undergraduate Research Award</strong><br>Georgia Tech</div></div>
+<div class="row"><span>2025</span><div><strong>Bronze Prize</strong>, 43rd National Collegiate Mathematics Competition<br>Korean Mathematical Society</div></div>
+<div class="row"><span>2022 – 2025</span><div><strong>Jinri merit-based scholarship</strong>, three semesters<br>Yonsei University</div></div>
+</div></div>
+</div></div></section>
+
+<footer class="band" id="contact"><div class="in">
+<h2>Interested in any of this? Write to me.</h2>
+<div><a href="mailto:echoi386@yonsei.ac.kr">echoi386@yonsei.ac.kr</a><br><a href="https://github.com/echoi386-cyber/diffusion_project">Code on GitHub</a></div>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+// Noise schedule from section 5 of the manuscript
+const V=1024/24, f=t=>Math.cos((t+.008)/1.008*Math.PI/2)**2;
+const ab=t=>f(t)/f(0);
+const noise=(t,s)=>{const a=ab(t),b=9*(1-a),d=.85*b*a;return{c:b+s*d,t:b,r:b-s*d}};
+const rho2=(t,s)=>{const a=ab(t);return a*V/(a*V+noise(t,s).c)};
+// Fixed random draws, so only the noise level moves the points
+let seed=7;
+const u=()=>{seed=seed+0x6D2B79F5|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+const g=()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const q=c=>(c*c-1)/Math.SQRT2;
+const pts=Array.from({length:1100},()=>({c:g(),z:g(),o:g()}));
+let scrambled=false;
+
+function draw(i,t){
+  const s=i?1:-1,r2=rho2(t,s),r=Math.sqrt(r2),n=Math.sqrt(1-r2),cv=$('c'+i),w=cv.clientWidth,h=cv.clientHeight,k=devicePixelRatio||1;
+  cv.width=w*k;cv.height=h*k;
+  const x=cv.getContext('2d');x.scale(k,k);
+  const X=v=>w/2+v*w/6.4,Y=v=>h-30-(v+.9)*(h-44)/5;
+  x.fillStyle='rgba(255,255,255,.62)';
+  for(const p of pts){const py=Y(q(scrambled?p.o:p.c));if(py<0)continue;x.beginPath();x.arc(X(r*p.c+n*p.z),py,w<300?1.5:2.1,0,7);x.fill()}
+  x.strokeStyle='#ffe14a';x.lineWidth=4;x.lineJoin='round';x.beginPath();
+  for(let v=-3.2;v<=3.2;v+=.05)x.lineTo(X(v),Y(scrambled?0:r2*q(v)));
+  x.stroke();
+  x.font='500 14px "Schibsted Grotesk",system-ui,sans-serif';
+  x.fillStyle='#fff';x.textAlign='center';x.fillText('noisy context',w/2,h-7);
+  x.fillStyle=getComputedStyle(document.querySelector('.hero')).backgroundColor;x.fillRect(w/2-56,2,112,44);
+  x.fillStyle='#fff';x.fillText('hidden target ↑',w/2,19);
+  x.fillStyle='#ffe14a';x.fillText('best guess',w/2,39);
+  const e=scrambled?1:1-r2*r2;$('e'+i).textContent=e.toFixed(2);return e;
+}
+function render(){
+  const t=+$('t').value;$('to').textContent=t.toFixed(2);
+  const a=draw(0,t),b=draw(1,t),d=b-a;
+  $('say').textContent=scrambled
+    ?'The pairs are shuffled, so the context says nothing about the target. The best guess is flat, and noise in the context no longer matters.'
+    :d<.03?'At this time the two schedules are almost the same, so the errors match. Move toward the middle.'
+    :`The target's own noise is the same in both schedules. Noisier context alone raises the error by ${d.toFixed(2)}, where 1 means knowing nothing.`;
+}
+const pick=v=>{scrambled=v;$('real').setAttribute('aria-pressed',!v);$('scr').setAttribute('aria-pressed',v);render()};
+$('t').addEventListener('input',render);
+$('real').addEventListener('click',()=>pick(false));
+$('scr').addEventListener('click',()=>pick(true));
+
+const bar=(l,v,max,c,d)=>`<div class="bar"><span>${l}</span><i style="width:${Math.max(.6,v/max*100)}%;--c:var(--${c})"></i><span>${v.toFixed(d)}</span></div>`;
+$('budget').innerHTML=[['Preserve',-1],['Destroy',1]].map(([name,s])=>{const n=noise(.5,s);
+  return`<div><h3>${name}</h3><div class="bars">${bar('Context',n.c,7,s>0?'red':'blue',1)}${bar('Target',n.t,7,'soft',1)}${bar('Reservoir',n.r,7,s>0?'blue':'red',1)}</div></div>`}).join('')
+  +'<p class="note" style="grid-column:1/-1;margin:0">Noise variance per band halfway through diffusion. The target bars match, and so do the totals.</p>';
+$('syn').innerHTML='<div class="bar" style="grid-template-columns:86px minmax(0,1fr) 64px"><span>Real pairs</span><i style="width:100%;--c:var(--red)"></i><span>0.0266</span></div><div class="bar" style="grid-template-columns:86px minmax(0,1fr) 64px"><span>Scrambled</span><i style="width:2.1%;--c:var(--red)"></i><span>0.0006</span></div>';
+
+const rows=[['CNN',[.04638,.03391,.03024,.02931,.046],.03717,.02672,.04761],['U-Net',[.0495,.03362,.0344],.03917,.01694,.0614],['Linear',[],.0092]];
+function dots(){
+  const s=$('dots'),w=s.clientWidth,x=v=>70+v/.065*(w-84);
+  s.innerHTML=[0,.02,.04,.06].map(v=>`<line x1="${x(v)}" x2="${x(v)}" y1="6" y2="196" stroke="var(--line)"/><text x="${x(v)}" y="218" text-anchor="middle">${v}</text>`).join('')
+  +rows.map(([n,p,m,a,b],i)=>{const y=40+i*62;return`<text x="0" y="${y+5}">${n}</text>`
+    +(a?`<line x1="${x(a)}" x2="${x(b)}" y1="${y}" y2="${y}" stroke="var(--blue)" stroke-width="3"/>`:'')
+    +p.map(v=>`<circle cx="${x(v)}" cy="${y}" r="6" fill="var(--blue)" fill-opacity=".55"/>`).join('')
+    +`<rect x="${x(m)-3}" y="${y-13}" width="6" height="26" fill="var(--red)"/><text x="${x(m)}" y="${y-19}" text-anchor="middle">${m.toFixed(3)}</text>`}).join('');
+}
+const ro=new ResizeObserver(()=>{render();dots()});ro.observe($('c0'));ro.observe($('dots'));
+render();dots();
+document.fonts?.ready.then(render);
+}
+</script>
+</body>
+</html>
