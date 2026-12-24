@@ -52,6 +52,30 @@ python src/fourier_diffusion/utils/fid.py data/cifar10_test_png samples/lam1
 python scripts/eval_transformed_metrics.py --real_dir data/cifar10_test_png --gen_dir samples/lam1
 ```
 
+## Matched-target experiment
+
+A reimplementation of the synthetic experiment in *Denoising Is Relational:
+Forward Noise Controls Access to Predictive Context* (E. Choi, unpublished
+manuscript, 2026), written from the manuscript's description.
+
+Two schedules give a target band the same noise and inject the same total noise.
+PRESERVE keeps a predictive context band cleaner; DESTROY makes it noisier. The
+target is a quadratic function of the context, so their covariance is zero.
+
+```bash
+python scripts/run_matched_target.py --iters 1500 --seeds 3
+```
+
+| Extra target MSE under DESTROY     | Real pairs | Scrambled pairs |
+|------------------------------------|-----------:|----------------:|
+| Manuscript (3 seeds)               |     0.0266 |          0.0006 |
+| This code, command above (3 seeds) |     0.0380 |         -0.0000 |
+
+The magnitudes are not directly comparable. This version uses a small MLP on the
+DCT coefficients, 1,500 training steps, its own choice of modes for each band,
+MSE divided by target variance, and a coarser grid of evaluation times. The
+CIFAR-10 experiments are not included.
+
 ## Layout
 
 ```
@@ -59,6 +83,7 @@ scripts/                   command-line entry points
 src/fourier_diffusion/
   data/                    MNIST and CIFAR-10 loaders
   diffusion/               schedules, noise covariance, forward process, loss, DDIM sampler
+  matched_target/          schedules, theory, data and training for the experiment above
   models/                  U-Nets, and factory.py which builds them by name
   utils/                   FFT helpers, EMA, FID, plots, seeding
 tests/                     see below
@@ -73,5 +98,6 @@ python -m pytest
 
 - `test_reference.py`: results still match numbers recorded before the code was cleaned up
 - `test_theory.py`: the schedules have the properties in the table above
+- `test_matched_target.py`: the synthetic construction has the properties claimed in the manuscript
 - `test_scripts.py`: train, resume and export run end to end on synthetic images
 - `test_fid.py`: the Fréchet distance matches its closed form
