@@ -1,8 +1,9 @@
 from typing import Tuple
+
 import torch
-from torch.utils.data import DataLoader
 import torchvision
 import torchvision.transforms as T
+from torch.utils.data import DataLoader
 
 
 def get_grayscale_mnist(

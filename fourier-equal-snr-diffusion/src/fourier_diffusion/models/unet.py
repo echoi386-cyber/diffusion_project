@@ -1,8 +1,9 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+
 from .blocks import ResBlock
 from .time_embedding import SinusoidalTimeEmbedding
+
 
 class SimpleUNet(nn.Module):
     def __init__(self, in_ch: int, base: int = 64, t_dim: int = 128):

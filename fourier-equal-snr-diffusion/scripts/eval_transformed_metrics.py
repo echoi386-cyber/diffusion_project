@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import argparse
 import glob
-import math
 import os
 from typing import Tuple
 
@@ -9,10 +8,11 @@ import numpy as np
 import torch
 import torchvision.transforms.functional as TF
 from PIL import Image
-from scipy import linalg
-from torch.nn.functional import adaptive_avg_pool2d, conv2d
 from pytorch_fid.inception import InceptionV3
+from torch.nn.functional import adaptive_avg_pool2d, conv2d
 
+from fourier_diffusion.utils.fft import squared_radius_grid
+from fourier_diffusion.utils.fid import calculate_frechet_distance
 
 IMAGE_EXTENSIONS = ("png", "jpg", "jpeg", "bmp", "webp")
 
@@ -93,22 +93,6 @@ def calc_stats(x: torch.Tensor, batch_size: int, device: torch.device) -> Tuple[
     return mu, sigma
 
 
-def frechet(mu1, sigma1, mu2, sigma2, eps=1e-6):
-    mu1 = np.atleast_1d(mu1)
-    mu2 = np.atleast_1d(mu2)
-    sigma1 = np.atleast_2d(sigma1)
-    sigma2 = np.atleast_2d(sigma2)
-
-    diff = mu1 - mu2
-    covmean, _ = linalg.sqrtm(sigma1.dot(sigma2), disp=False)
-    if not np.isfinite(covmean).all():
-        offset = np.eye(sigma1.shape[0]) * eps
-        covmean = linalg.sqrtm((sigma1 + offset).dot(sigma2 + offset))
-    if np.iscomplexobj(covmean):
-        covmean = covmean.real
-    return float(diff.dot(diff) + np.trace(sigma1) + np.trace(sigma2) - 2 * np.trace(covmean))
-
-
 def fft_var(x: torch.Tensor) -> torch.Tensor:
     y = torch.fft.rfft2(x, dim=(-2, -1), norm="ortho")
     re_var = y.real.var(dim=0, unbiased=False)
@@ -122,11 +106,7 @@ def make_weight_grid(H: int, W: int, mode: str, device: torch.device) -> torch.T
     if mode == "identity":
         return torch.ones(1, H, Wf, device=device)
 
-    yy = torch.arange(H, device=device)
-    xx = torch.arange(Wf, device=device)
-    u = torch.minimum(yy, H - yy).float().view(H, 1)
-    v = xx.float().view(1, Wf)
-    r2 = u * u + v * v
+    r2 = squared_radius_grid(H, Wf, device=device)
 
     if mode == "edge":
         return r2.unsqueeze(0)
@@ -141,7 +121,7 @@ def make_weight_grid(H: int, W: int, mode: str, device: torch.device) -> torch.T
 
 def spectral_metric(real_x: torch.Tensor, gen_x: torch.Tensor, mode: str) -> float:
     device = real_x.device
-    _, C, H, W = real_x.shape
+    _, _, H, W = real_x.shape
 
     vr = fft_var(real_x)
     vg = fft_var(gen_x)
@@ -175,7 +155,7 @@ def main():
 
         mu_r, sig_r = calc_stats(real_t, args.batch_size, device)
         mu_g, sig_g = calc_stats(gen_t, args.batch_size, device)
-        fid_val = frechet(mu_r, sig_r, mu_g, sig_g)
+        fid_val = calculate_frechet_distance(mu_r, sig_r, mu_g, sig_g)
 
         dw = spectral_metric(real_x.to(device), gen_x.to(device), mode)
 

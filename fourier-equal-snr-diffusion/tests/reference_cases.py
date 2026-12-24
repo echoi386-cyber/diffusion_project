@@ -51,7 +51,8 @@ def make_process(case, C_diag):
 
 def summarise(x):
     x = x.double()
-    return [x.mean().item(), x.std().item(), x.min().item(), x.max().item(), *x.flatten()[:: max(1, x.numel() // 8)].tolist()]
+    samples = x.flatten()[:: max(1, x.numel() // 8)].tolist()
+    return [x.mean().item(), x.std().item(), x.min().item(), x.max().item(), *samples]
 
 
 def compute():
