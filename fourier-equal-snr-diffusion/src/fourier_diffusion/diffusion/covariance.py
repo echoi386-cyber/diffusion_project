@@ -2,7 +2,7 @@ from typing import Literal
 
 import torch
 
-from ..utils.fft import rfft2, rfft2_onesided_weights
+from ..utils.fft import rfft2, rfft2_onesided_weights, squared_radius_grid
 
 
 def estimate_C_diag_rfft2(
@@ -78,12 +78,7 @@ def make_sigma_diag(
         C, H, Wf = C_diag.shape
         device = C_diag.device
 
-        yy = torch.arange(H, device=device)
-        xx = torch.arange(Wf, device=device)
-
-        u = torch.minimum(yy, H - yy).float().view(H, 1)
-        v = xx.float().view(1, Wf)
-        r = torch.sqrt(u ** 2 + v ** 2)
+        r = torch.sqrt(squared_radius_grid(H, Wf, device=device))
         r_max = r.max()
         r_flip = (r_max - r).clamp_min(0.0)
 

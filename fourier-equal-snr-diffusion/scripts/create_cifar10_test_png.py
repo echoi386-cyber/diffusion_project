@@ -2,7 +2,6 @@
 import argparse
 import os
 
-from PIL import Image
 from torchvision.datasets import CIFAR10
 
 

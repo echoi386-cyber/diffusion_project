@@ -3,7 +3,7 @@ from typing import Tuple
 import torch
 import torch.nn as nn
 
-from ..utils.fft import rfft2, irfft2
+from ..utils.fft import irfft2, rfft2
 from .forward_process import FourierForwardProcess
 
 
@@ -67,6 +67,7 @@ def ddim_sample(
         t_prev_batch = torch.full((B,), int(t_prev.item()), device=device, dtype=torch.long)
         ab_prev = fwd.alpha_bar_t(t_prev_batch).view(B, 1, 1, 1)
 
-        y = torch.sqrt(ab_prev) * y0_hat + torch.sqrt(1.0 - ab_prev) / torch.sqrt(1.0 - ab_t) * (y - torch.sqrt(ab_t) * y0_hat)
+        noise_ratio = torch.sqrt(1.0 - ab_prev) / torch.sqrt(1.0 - ab_t)
+        y = torch.sqrt(ab_prev) * y0_hat + noise_ratio * (y - torch.sqrt(ab_t) * y0_hat)
 
     return irfft2(y, H, W)

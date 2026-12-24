@@ -6,10 +6,10 @@ import shutil
 import torch
 from PIL import Image
 
-from fourier_diffusion.models.unet import SimpleUNet
-from fourier_diffusion.models.diffusers_unet import DiffusersUNet
 from fourier_diffusion.diffusion.forward_process import FourierDiffusionConfig, FourierForwardProcess
 from fourier_diffusion.diffusion.sampling import ddim_sample
+from fourier_diffusion.models.factory import build_model, get_model_name
+from fourier_diffusion.utils.seed import seed_all
 
 
 def save_png_batch(x: torch.Tensor, outdir: str, start_idx: int) -> int:
@@ -26,51 +26,15 @@ def save_png_batch(x: torch.Tensor, outdir: str, start_idx: int) -> int:
 
         if img.shape[0] == 1:
             arr = img[0].numpy()
-            pil = Image.fromarray(arr, mode="L").convert("RGB")
+            pil = Image.fromarray(arr).convert("RGB")
         else:
             arr = img.permute(1, 2, 0).numpy()
-            pil = Image.fromarray(arr, mode="RGB")
+            pil = Image.fromarray(arr)
 
         pil.save(os.path.join(outdir, f"{start_idx + i:06d}.png"))
         saved += 1
 
     return saved
-
-
-def build_model(
-    model_name: str,
-    dataset: str,
-    in_ch: int,
-    H: int,
-    W: int,
-    hf_repo_id: str = "",
-) -> torch.nn.Module:
-    if model_name == "diffusers_unet_hf":
-        if not hf_repo_id:
-            raise ValueError("checkpoint has model_name=diffusers_unet_hf but empty hf_repo_id")
-
-        return DiffusersUNet(
-            in_ch=in_ch,
-            sample_size=H,
-            base_channels=128,
-            repo_id=hf_repo_id,
-        )
-
-    if model_name == "diffusers_unet":
-        return DiffusersUNet(
-            in_ch=in_ch,
-            sample_size=H,
-            base_channels=128,
-        )
-
-    if model_name == "simple_unet":
-        return SimpleUNet(
-            in_ch=in_ch,
-            base=64,
-            t_dim=128,
-        )
-
-    raise ValueError(f"Unknown model_name in checkpoint: {model_name}")
 
 
 @torch.no_grad()
@@ -166,7 +130,10 @@ def main() -> None:
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--force_model_name", type=str, default="")
     p.add_argument("--force_hf_repo_id", type=str, default="")
+    p.add_argument("--seed", type=int, default=None, help="Set for reproducible samples (default: random).")
     args = p.parse_args()
+    if args.seed is not None:
+        seed_all(args.seed)
 
     if args.device == "cuda" and not torch.cuda.is_available():
         device = torch.device("cpu")
@@ -178,10 +145,7 @@ def main() -> None:
     dataset = ckpt.get("dataset", "cifar10")
     schedule = ckpt["schedule"]
 
-    model_name = args.force_model_name or ckpt.get(
-        "model_name",
-        "diffusers_unet" if dataset == "cifar10" else "simple_unet",
-    )
+    model_name = args.force_model_name or ckpt.get("model_name", get_model_name(dataset))
 
     hf_repo_id = args.force_hf_repo_id or ckpt.get("hf_repo_id", "")
 
@@ -228,7 +192,7 @@ def main() -> None:
         device=device,
     )
 
-    model = build_model(model_name, dataset, in_ch, H, W, hf_repo_id).to(device)
+    model = build_model(model_name, in_ch, H, hf_repo_id).to(device)
 
     if args.use_raw:
         model.load_state_dict(ckpt["model_state"], strict=True)

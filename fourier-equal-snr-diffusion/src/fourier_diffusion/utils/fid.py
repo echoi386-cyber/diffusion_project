@@ -24,57 +24,10 @@ import numpy as np
 import torch
 import torchvision.transforms as TF
 from PIL import Image
+from pytorch_fid.inception import InceptionV3
 from scipy import linalg
 from torch.nn.functional import adaptive_avg_pool2d
 from tqdm import tqdm
-
-from pytorch_fid.inception import InceptionV3
-
-parser = ArgumentParser(formatter_class=ArgumentDefaultsHelpFormatter)
-parser.add_argument(
-    "--batch-size",
-    type=int,
-    default=50,
-    help="Batch size to use",
-)
-parser.add_argument(
-    "--num-workers",
-    type=int,
-    help="Number of processes to use for data loading. Defaults to min(8, num_cpus).",
-)
-parser.add_argument(
-    "--device",
-    type=str,
-    default=None,
-    help="Device to use, e.g. cuda, cuda:0, or cpu",
-)
-parser.add_argument(
-    "--dims",
-    type=int,
-    default=2048,
-    choices=list(InceptionV3.BLOCK_INDEX_BY_DIM),
-    help="Dimensionality of Inception features to use. Default uses pool3 features.",
-)
-parser.add_argument(
-    "--num",
-    type=int,
-    default=50000,
-    help="Maximum number of images to evaluate",
-)
-parser.add_argument(
-    "--save-stats",
-    action="store_true",
-    help=(
-        "Generate an npz archive from a directory of samples. "
-        "The first path is used as input and the second as output."
-    ),
-)
-parser.add_argument(
-    "path",
-    type=str,
-    nargs=2,
-    help="Paths to the generated images or to .npz statistic files",
-)
 
 IMAGE_EXTENSIONS = {"bmp", "jpg", "jpeg", "pgm", "png", "ppm", "tif", "tiff", "webp"}
 
@@ -179,7 +132,7 @@ def calculate_frechet_distance(mu1, sigma1, mu2, sigma2, eps=1e-6):
 
     diff = mu1 - mu2
 
-    covmean, _ = linalg.sqrtm(sigma1.dot(sigma2), disp=False)
+    covmean = linalg.sqrtm(sigma1.dot(sigma2))
     if not np.isfinite(covmean).all():
         print(f"FID calculation produced singular product; adding {eps} to diagonal of cov estimates")
         offset = np.eye(sigma1.shape[0]) * eps
@@ -265,8 +218,57 @@ def save_fid_stats(paths, batch_size, device, dims, num, num_workers=1):
     np.savez_compressed(paths[1], mu=m1, sigma=s1)
 
 
+def parse_args():
+    parser = ArgumentParser(formatter_class=ArgumentDefaultsHelpFormatter)
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=50,
+        help="Batch size to use",
+    )
+    parser.add_argument(
+        "--num-workers",
+        type=int,
+        help="Number of processes to use for data loading. Defaults to min(8, num_cpus).",
+    )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Device to use, e.g. cuda, cuda:0, or cpu",
+    )
+    parser.add_argument(
+        "--dims",
+        type=int,
+        default=2048,
+        choices=list(InceptionV3.BLOCK_INDEX_BY_DIM),
+        help="Dimensionality of Inception features to use. Default uses pool3 features.",
+    )
+    parser.add_argument(
+        "--num",
+        type=int,
+        default=50000,
+        help="Maximum number of images to evaluate",
+    )
+    parser.add_argument(
+        "--save-stats",
+        action="store_true",
+        help=(
+            "Generate an npz archive from a directory of samples. "
+            "The first path is used as input and the second as output."
+        ),
+    )
+    parser.add_argument(
+        "path",
+        type=str,
+        nargs=2,
+        help="Paths to the generated images or to .npz statistic files",
+    )
+    return parser.parse_args()
+
+
 def main():
-    args = parser.parse_args()
+    args = parse_args()
 
     if args.device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

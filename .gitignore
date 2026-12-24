@@ -37,3 +37,8 @@ fourier-equal-snr-diffusion/toy_out/
 .vscode/
 .idea/
 .DS_Store
+
+# "data/" above means datasets; keep the source package tracked
+!fourier-equal-snr-diffusion/src/fourier_diffusion/data/
+
+*.egg-info/
